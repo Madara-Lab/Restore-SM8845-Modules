@@ -378,7 +378,7 @@ static void tcpdump_handle_record(struct sk_buff *skb)
 	sk = skb_to_full_sk(skb);
 	if (!sk || !sk_fullsock(sk) || !sk->sk_socket)
 		return;
-	uid = from_kuid_munged(sock_net(sk)->user_ns, sock_i_uid(sk));
+	uid = from_kuid_munged(sock_net(sk)->user_ns, READ_ONCE(sk->sk_uid));
 	if (uid == (u32)-1)
 		uid = (u32)overflowuid;
 	if (uid < 1000 || (uid - 1000) >= 0xfffffc17U)

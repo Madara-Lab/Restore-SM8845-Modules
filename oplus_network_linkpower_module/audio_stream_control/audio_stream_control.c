@@ -173,7 +173,7 @@ static u32 collect_value(char *buffer, const char *prefix, const char *suffix)
 }
 static unsigned int asc_hook(void *priv, struct sk_buff *skb, const struct nf_hook_state *state)
 {
-	struct sock *sk = skb_to_full_sk(skb);
+	struct sock *sk;
 	struct tcphdr tcp_buffer, *tcp;
 	struct audio_content *entry = NULL;
 	unsigned int offset, payload_len, copied, port;
@@ -184,7 +184,17 @@ static unsigned int asc_hook(void *priv, struct sk_buff *skb, const struct nf_ho
 	u8 protocol;
 	if (!skb)
 		return NF_ACCEPT;
-	uid = sk ? from_kuid(&init_user_ns, sock_i_uid(sk)) : 0;
+	uid = 0;
+	/* Ingress buffering needs no socket UID. In particular, do not take
+	 * sk_callback_lock from receive hooks: socket teardown can hold it. */
+	if (output) {
+		sk = skb_to_full_sk(skb);
+		if (!sk || !sk_fullsock(sk) || !sk->sk_socket)
+			return NF_ACCEPT;
+		uid = from_kuid(&init_user_ns, READ_ONCE(sk->sk_uid));
+		if (!uid)
+			return NF_ACCEPT;
+	}
 	if (state->pf == NFPROTO_IPV6) {
 		protocol = ipv6_hdr(skb)->nexthdr;
 		loopback = ipv6_addr_loopback(&ipv6_hdr(skb)->saddr) || ipv6_addr_loopback(&ipv6_hdr(skb)->daddr);

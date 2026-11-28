@@ -293,11 +293,15 @@ static int parse_lib(struct sk_buff *skb)
 	u16 qdcount, ancount, nscount, arcount;
 	int i, n, len, ulen;
 	u32 uid;
+	struct sock *sk;
 
-	if (!skb || !skb->sk)
+	if (!skb)
+		return -1;
+	sk = skb_to_full_sk(skb);
+	if (!sk || !sk_fullsock(sk))
 		return -1;
 	uh = udp_hdr(skb);
-	uid = __kuid_val(sock_i_uid(skb->sk));
+	uid = __kuid_val(READ_ONCE(sk->sk_uid));
 
 	ulen = ntohs(uh->len);
 	len = ulen - sizeof(*uh);

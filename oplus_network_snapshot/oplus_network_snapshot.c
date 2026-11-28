@@ -1106,7 +1106,7 @@ static bool dns_skb_owner(struct sk_buff *skb, u32 *uid, u32 *ifindex)
 {
 	struct sock *sk = skb_to_full_sk(skb);
 
-	if (!sk) {
+	if (!sk || !sk_fullsock(sk)) {
 		dns_dbg("sk is NULL\n\n");
 		return false;
 	}
@@ -1114,7 +1114,7 @@ static bool dns_skb_owner(struct sk_buff *skb, u32 *uid, u32 *ifindex)
 		dns_dbg("dev is NULL\n\n");
 		return false;
 	}
-	*uid = __kuid_val(sock_i_uid(sk));
+	*uid = __kuid_val(READ_ONCE(sk->sk_uid));
 	*ifindex = skb->dev->ifindex;
 	return true;
 }

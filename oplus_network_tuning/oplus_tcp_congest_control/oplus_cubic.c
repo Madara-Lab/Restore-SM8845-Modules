@@ -510,7 +510,7 @@ static void collect_cubic_report(struct sock *sk,u32 orig,u32 adjusted)
  if(READ_ONCE(report_count)>=10)return;
  r=kzalloc(sizeof(*r),GFP_ATOMIC);if(!r)return;
  netlink__proto__response_tcp_cubic_item__init((ProtobufCMessage *)&r->item);
- r->item.uid=__kuid_val(sock_i_uid(sk));r->item.streamid=(u32)sk->android_oem_data1;
+ r->item.uid=__kuid_val(READ_ONCE(sk->sk_uid));r->item.streamid=(u32)sk->android_oem_data1;
  r->item.orignal_cwnd=orig;r->item.fss_adjust_cwnd=adjusted;r->item.min_rtt=ca->delay_min;
  spin_lock_bh(&report_lock);list_add(&r->list,&reports);report_count++;spin_unlock_bh(&report_lock);
 }

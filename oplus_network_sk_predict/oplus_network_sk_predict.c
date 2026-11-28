@@ -179,7 +179,7 @@ static int handler_sys_socket_exit(struct kretprobe_instance *ri,
 	if (!sk)
 		goto out;
 
-	uid = from_kuid_munged(sock_net(sk)->user_ns, sock_i_uid(sk));
+	uid = from_kuid_munged(sock_net(sk)->user_ns, READ_ONCE(sk->sk_uid));
 	if (uid == -1)
 		uid = (int)overflowuid;
 	if (uid != activity_uid)

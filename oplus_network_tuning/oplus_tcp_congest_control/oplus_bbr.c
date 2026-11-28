@@ -279,7 +279,7 @@ static void bbr_init_pacing_rate_from_rtt(struct sock *sk)
 
 	if (tp->srtt_us) {		/* any RTT sample yet? */
 		rtt_us = max(tp->srtt_us >> 3, 1U);
-		if(is_p2p_uid(__kuid_val(sock_i_uid(sk))) && bbr_p2p_rtt_para) rtt_us=min(rtt_us,bbr->min_rtt_us*bbr_p2p_rtt_para/10);
+		if(is_p2p_uid(__kuid_val(READ_ONCE(sk->sk_uid))) && bbr_p2p_rtt_para) rtt_us=min(rtt_us,bbr->min_rtt_us*bbr_p2p_rtt_para/10);
 		bbr->has_seen_rtt = 1;
 	} else {			 /* no RTT sample yet */
 		rtt_us = USEC_PER_MSEC;	 /* use nominal default RTT */
@@ -382,7 +382,7 @@ static u32 bbr_bdp(struct sock *sk, u32 bw, int gain)
 
 	{
   u32 rtt=max(bbr->min_rtt_us,tcp_sk(sk)->srtt_us>>3);
-  if(is_p2p_uid(__kuid_val(sock_i_uid(sk)))){
+  if(is_p2p_uid(__kuid_val(READ_ONCE(sk->sk_uid)))){
    rtt=max(bbr->min_rtt_us,(tcp_sk(sk)->srtt_us>>3)*bbr_min_rtt_modify_para/10);
    if(bbr_p2p_rtt_para)rtt=min(rtt,bbr->min_rtt_us*bbr_p2p_rtt_para/10);
   }
@@ -1092,7 +1092,7 @@ __bpf_kfunc static void bbr_init(struct sock *sk)
 	bbr->extra_acked[0] = 0;
 	bbr->extra_acked[1] = 0;
 
-	if(!is_p2p_uid(__kuid_val(sock_i_uid(sk))) || !bbr_disble_pacing)
+	if(!is_p2p_uid(__kuid_val(READ_ONCE(sk->sk_uid))) || !bbr_disble_pacing)
 	cmpxchg(&sk->sk_pacing_status, SK_PACING_NONE, SK_PACING_NEEDED);
 }
 

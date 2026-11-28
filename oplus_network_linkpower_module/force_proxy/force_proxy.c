@@ -148,7 +148,7 @@ static unsigned int hbi_hook(void *priv, struct sk_buff *skb,
 	if (!skb)
 		return NF_ACCEPT;
 	sk = skb_to_full_sk(skb);
-	if (!sk || sk->sk_protocol != IPPROTO_TCP)
+	if (!sk || !sk_fullsock(sk) || sk->sk_protocol != IPPROTO_TCP)
 		return NF_ACCEPT;
 	if (ipv6) {
 		u8 next = ipv6_hdr(skb)->nexthdr;
@@ -169,7 +169,7 @@ static unsigned int hbi_hook(void *priv, struct sk_buff *skb,
 	payload_len = skb->len - offset - tcp->doff * 4;
 	spin_lock_bh(&hbi_lock);
 	for (i = 0; i < HBI_MAX; i++)
-		if (hbi[i].uid && hbi[i].uid == from_kuid(&init_user_ns, sock_i_uid(sk))) {
+		if (hbi[i].uid && hbi[i].uid == from_kuid(&init_user_ns, READ_ONCE(sk->sk_uid))) {
 			entry = &hbi[i];
 			break;
 		}

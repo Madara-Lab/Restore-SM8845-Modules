@@ -30,7 +30,7 @@ void tcp_congest_control_post_routing_hook(struct sk_buff *skb)
 {
  struct sock *sk=skb_to_full_sk(skb);struct policy *p;u32 uid;int mode=0;u64 dpi=0;
  if(!sk || (sk->sk_state!=TCP_SYN_SENT&&sk->sk_state!=TCP_ESTABLISHED))return;
- uid=__kuid_val(sock_i_uid(sk));if(!uid)return;
+ uid=__kuid_val(READ_ONCE(sk->sk_uid));if(!uid)return;
  if(cubic_enable)dpi=get_skb_dpi_id(skb,1,0);
  spin_lock_bh(&lock);
  if(bbr_enable){if(all_app)mode=1;list_for_each_entry(p,&bbr_uids,list)if(p->uid==uid){mode=1;break;}}

@@ -8,7 +8,7 @@ static DEFINE_SPINLOCK(syn_lock);
 static struct ctl_table table[]={ {.procname="tcp_syn_enable_test",.data=&tcp_syn_enable_test,.maxlen=sizeof(int),.mode=0644,.proc_handler=proc_dointvec} };
 static struct ctl_table_header *header;
 static bool foreground_sk(struct sock *sk)
-{ int i; u32 uid=__kuid_val(sock_i_uid(sk)); for(i=0;i<10;i++) if(READ_ONCE(foreground[i])==uid) return true; return false; }
+{ int i; u32 uid=__kuid_val(READ_ONCE(sk->sk_uid)); for(i=0;i<10;i++) if(READ_ONCE(foreground[i])==uid) return true; return false; }
 void tcp_syn_hook(struct sk_buff *skb)
 {
  struct sock *sk=skb_to_full_sk(skb); struct tcphdr *th=tcp_hdr(skb);
