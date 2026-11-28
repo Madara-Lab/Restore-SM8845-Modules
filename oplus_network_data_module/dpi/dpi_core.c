@@ -917,7 +917,6 @@ static struct ctl_table oplus_dpi_sysctl_table[] = {
       .maxlen = sizeof(int), .mode = 0644, .proc_handler = proc_dointvec },
     { .procname = "s_dpi_record_count", .data = &s_dpi_record_count,
       .maxlen = sizeof(u32), .mode = 0444, .proc_handler = proc_dointvec },
-	{}
 };
 
 static int dpi_pack_response(Netlink__Proto__ResponseMessage *rsp, char **out, u32 *out_len)
