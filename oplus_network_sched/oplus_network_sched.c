@@ -57,6 +57,8 @@ static struct Qdisc *ppq_classify(struct sk_buff *skb, struct Qdisc *sch,
 	int err;
 
 	*qerr = NET_XMIT_SUCCESS | __NET_XMIT_BYPASS;
+	if (q->bands < 2 || q->bands > PPQ_MAX_BANDS)
+		return NULL;
 	if (TC_H_MAJ(skb->priority) != sch->handle) {
 		fl = rcu_dereference_bh(q->filter_list);
 		err = tcf_classify(skb, NULL, fl, &res, false);
@@ -171,7 +173,8 @@ static void ppq_reset(struct Qdisc *sch)
 
 	qdisc_watchdog_cancel(&q->watchdog);
 	for (i = 0; i < q->bands; i++)
-		qdisc_reset(q->queues[i]);
+		if (q->queues[i])
+			qdisc_reset(q->queues[i]);
 }
 
 static void ppq_destroy(struct Qdisc *sch)
@@ -182,7 +185,8 @@ static void ppq_destroy(struct Qdisc *sch)
 	qdisc_watchdog_cancel(&q->watchdog);
 	tcf_block_put(q->block);
 	for (i = 0; i < q->bands; i++)
-		qdisc_put(q->queues[i]);
+		if (q->queues[i])
+			qdisc_put(q->queues[i]);
 }
 
 static int ppq_tune(struct Qdisc *sch, struct nlattr *opt,
@@ -194,7 +198,7 @@ static int ppq_tune(struct Qdisc *sch, struct nlattr *opt,
 	int oldbands = q->bands, i;
 	struct tc_ppq_qopt *qopt;
 
-	if (nla_len(opt) < sizeof(*qopt))
+	if (!opt || nla_len(opt) < sizeof(*qopt))
 		return -EINVAL;
 	qopt = nla_data(opt);
 	if (qopt->bands < 2 || qopt->bands > PPQ_MAX_BANDS)
@@ -270,6 +274,9 @@ static int ppq_graft(struct Qdisc *sch, unsigned long arg, struct Qdisc *new,
 	struct ppq_sched_data *q = qdisc_priv(sch);
 	unsigned long band = arg - 1;
 
+	if (band >= (unsigned long)q->bands)
+		return -EINVAL;
+
 	if (!new) {
 		new = qdisc_create_dflt(sch->dev_queue, &pfifo_qdisc_ops,
 					TC_H_MAKE(sch->handle, arg), extack);
@@ -285,6 +292,9 @@ static int ppq_graft(struct Qdisc *sch, unsigned long arg, struct Qdisc *new,
 static struct Qdisc *ppq_leaf(struct Qdisc *sch, unsigned long arg)
 {
 	struct ppq_sched_data *q = qdisc_priv(sch);
+
+	if (arg - 1 >= (unsigned long)q->bands)
+		return NULL;
 
 	return q->queues[arg - 1];
 }
@@ -314,6 +324,9 @@ static int ppq_dump_class(struct Qdisc *sch, unsigned long cl,
 {
 	struct ppq_sched_data *q = qdisc_priv(sch);
 
+	if (cl - 1 >= (unsigned long)q->bands)
+		return -EINVAL;
+
 	tcm->tcm_handle |= TC_H_MIN(cl);
 	tcm->tcm_info = q->queues[cl - 1]->handle;
 	return 0;
@@ -323,7 +336,11 @@ static int ppq_dump_class_stats(struct Qdisc *sch, unsigned long cl,
 				struct gnet_dump *d)
 {
 	struct ppq_sched_data *q = qdisc_priv(sch);
-	struct Qdisc *cl_q = q->queues[cl - 1];
+	struct Qdisc *cl_q;
+
+	if (cl - 1 >= (unsigned long)q->bands)
+		return -EINVAL;
+	cl_q = q->queues[cl - 1];
 
 	if (gnet_stats_copy_basic(d, cl_q->cpu_bstats, &cl_q->bstats, true) < 0 ||
 	    qdisc_qstats_copy(d, cl_q) < 0)
