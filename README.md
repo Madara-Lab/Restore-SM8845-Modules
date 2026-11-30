@@ -1,4 +1,4 @@
-# SM8845 Modules
+# Kernel Modules for Linux 6.12.58
 
 Kernel module sources for OnePlus SM8845 devices.
 
