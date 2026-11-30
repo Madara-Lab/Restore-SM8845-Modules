@@ -1,6 +1,6 @@
 # Kernel Modules for Linux 6.12.58
 
-Kernel module sources for OnePlus SM8845 devices.
+Kernel module sources for Linux 6.12.58.
 
 The modules have been tested on a device. Identical behavior to the stock modules is not guaranteed.
 
